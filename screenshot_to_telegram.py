@@ -34,15 +34,25 @@ class ScreenshotToTelegram:
         chrome_options = Options()
         if headless:
             chrome_options.add_argument('--headless')
-        chrome_options.add_argument('--no-sandbox')
-        chrome_options.add_argument('--disable-dev-shm-usage')
-        chrome_options.add_argument('--disable-blink-features=AutomationControlled')
+        #chrome_options.add_argument('--no-sandbox')
+        #chrome_options.add_argument('--disable-dev-shm-usage')
+        #chrome_options.add_argument('--disable-blink-features=AutomationControlled')
         chrome_options.add_argument('--window-size=1920,1080')
-        chrome_options.add_argument('user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36')
+        #chrome_options.add_argument('user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36')
+        
+        #options = webdriver.ChromeOptions()
+        CHROME_USER_DATA_PATH = "/home/ubuntu/snap/chromium/common/chromium"
+        PROFILE_DIRECTORY = "Profile 1"
+        chrome_options.add_argument(f"user-data-dir={CHROME_USER_DATA_PATH}")
+        chrome_options.add_argument(f"--profile-directory={PROFILE_DIRECTORY}")
+        chrome_options.binary_location = "/usr/bin/chromium-browser"
+        service = Service("/usr/bin/chromedriver")
+	    #browser = webdriver.Chrome(service=service, options=options)
+        
         
         # Initialize the driver
         try:
-            self.driver = webdriver.Chrome(options=chrome_options)
+            self.driver = webdriver.Chrome(service=service,options=chrome_options)
         except Exception as e:
             print(f"Error initializing Chrome driver: {e}")
             print("Make sure ChromeDriver is installed and in your PATH")
@@ -74,8 +84,19 @@ class ScreenshotToTelegram:
             )
             
             # Scroll element into view
-            self.driver.execute_script("arguments[0].scrollIntoView(true);", element)
-            time.sleep(1)
+            #self.sdriver.execute_script("arguments[0].scrollIntoView(true);", element)
+                   # Ensure the element is fully visible by resizing the window if necessary
+            element_height = element.size.get("height", 0)
+            current_window = self.driver.get_window_size()
+            desired_height = min(max(int(element_height) + 400, current_window["height"]), 9000)
+            if desired_height != current_window["height"]:
+                self.driver.set_window_size(current_window["width"], desired_height)
+                time.sleep(0.5)
+
+            # Scroll the element into view and offset slightly to avoid sticky headers
+            self.driver.execute_script("arguments[0].scrollIntoView({block: 'start'});", element)
+            self.driver.execute_script("window.scrollBy(0, -20);")
+            time.sleep(2)
             
             # Capture screenshot of the element
             print("Capturing screenshot of the element...")
@@ -104,6 +125,7 @@ class ScreenshotToTelegram:
         """
         try:
             url = f"https://api.telegram.org/bot{self.telegram_bot_token}/sendPhoto"
+            caption = ""
             
             files = {'photo': ('screenshot.png', BytesIO(image_bytes), 'image/png')}
             data = {'chat_id': self.telegram_chat_id, 'caption': caption}
@@ -158,7 +180,7 @@ class ScreenshotToTelegram:
 def main():
     """Main function to run the script."""
     # Configuration - Set these values
-    TELEGRAM_BOT_TOKEN = '1193312817:AAGTRlOs3YZHFeDSO_33YTwwewrEaMbLizE'
+    TELEGRAM_BOT_TOKEN = '8459638682:AAECc4eBvw9V3sNQhmUeDTJaYQ1He9Ms-gw'
     TELEGRAM_CHAT_ID = '582942300'
     
     # Website and element details
